@@ -1,0 +1,7 @@
+# React
+node_modules/
+build/
+.env
+
+# Logs
+*.log

@@ -1,0 +1,6 @@
+@CHMS_HostAddress = http://localhost:5263
+
+GET {{CHMS_HostAddress}}/api/Patients/
+Accept: application/json
+
+###

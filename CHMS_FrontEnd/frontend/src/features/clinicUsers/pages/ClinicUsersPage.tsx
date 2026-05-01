@@ -1,3 +1,5 @@
+// src/features/clinicUsers/pages/ClinicUsersPage.tsx
+
 import { useState } from 'react';
 import {
   Box,
@@ -19,13 +21,13 @@ import {
   MenuItem,
 } from '@mui/material';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import type{
+import type {
   ClinicUser,
-  CreateClinicUserRequest
+  CreateClinicUserRequest,
 } from '../api/clinicUsersApi';
 import {
   getClinicUsers,
-  createClinicUser
+  createClinicUser,
 } from '../api/clinicUsersApi';
 import { PageContainer } from '../../../components/common/PageContainer';
 import { useAuth } from '../../auth/AuthContext';
@@ -39,6 +41,8 @@ const ROLE_OPTIONS = [
   ROLES.Billing,
 ];
 
+const GENDER_OPTIONS = ['Male', 'Female', 'Other'];
+
 export const ClinicUsersPage = () => {
   const { hasRole } = useAuth();
   const queryClient = useQueryClient();
@@ -48,7 +52,17 @@ export const ClinicUsersPage = () => {
   }
 
   const [openDialog, setOpenDialog] = useState(false);
-  const [form, setForm] = useState<CreateClinicUserRequest>({
+  const [form, setForm] = useState<{
+    firstName: string;
+    lastName: string;
+    userName: string;
+    email: string;
+    password: string;
+    gender: string;
+    dateOfBirth: string; // yyyy-MM-dd or '' in the form
+    phoneNumber: string;
+    roleName: string;
+  }>({
     firstName: '',
     lastName: '',
     userName: '',
@@ -67,7 +81,8 @@ export const ClinicUsersPage = () => {
   });
 
   const createMutation = useMutation({
-    mutationFn: createClinicUser,
+    mutationFn: (payload: CreateClinicUserRequest) =>
+      createClinicUser(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['clinic-users'] });
       setOpenDialog(false);
@@ -103,7 +118,20 @@ export const ClinicUsersPage = () => {
       return;
     }
 
-    createMutation.mutate(form);
+    // Build payload with proper null/omitted fields
+    const payload: CreateClinicUserRequest = {
+      firstName: form.firstName.trim(),
+      lastName: form.lastName.trim() || null,
+      userName: form.userName.trim(),
+      email: form.email.trim(),
+      password: form.password,
+      gender: form.gender || null,
+      dateOfBirth: form.dateOfBirth || null, // if '', becomes null (backend will treat as null)
+      phoneNumber: form.phoneNumber.trim() || null,
+      roleName: form.roleName,
+    };
+
+    createMutation.mutate(payload);
   };
 
   const users = data ?? [];
@@ -122,7 +150,8 @@ export const ClinicUsersPage = () => {
         </Button>
       }
     >
-      <Paper elevation={0}>
+    <Box sx={{ width: '100%', overflowX: 'auto' }}>
+      <Paper elevation={0} sx={{ minWidth: '1000px', display: 'table', width: '100%' }}>
         <Box p={2}>
           {isLoading ? (
             <Typography>Loading...</Typography>
@@ -130,20 +159,28 @@ export const ClinicUsersPage = () => {
             <Table size="small">
               <TableHead>
                 <TableRow>
-                  <TableCell>Name</TableCell>
-                  <TableCell>Username</TableCell>
-                  <TableCell>Email</TableCell>
-                  <TableCell>Phone</TableCell>
-                  <TableCell>Roles</TableCell>
-                  <TableCell>Status</TableCell>
-                  <TableCell>Created</TableCell>
+                  <TableCell sx={{ whiteSpace: 'nowrap' }}>Name</TableCell>
+                  <TableCell sx={{ whiteSpace: 'nowrap' }}>Gender</TableCell>
+                  <TableCell sx={{ whiteSpace: 'nowrap' }}>DOB</TableCell>
+                  <TableCell sx={{ whiteSpace: 'nowrap' }}>Username</TableCell>
+                  <TableCell sx={{ whiteSpace: 'nowrap' }}>Email</TableCell>
+                  <TableCell sx={{ whiteSpace: 'nowrap' }}>Phone</TableCell>
+                  <TableCell sx={{ whiteSpace: 'nowrap' }}>Roles</TableCell>
+                  <TableCell sx={{ whiteSpace: 'nowrap' }}>Status</TableCell>
+                  <TableCell sx={{ whiteSpace: 'nowrap' }}>Created</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {users.map((u) => (
                   <TableRow key={u.userId} hover>
-                    <TableCell>
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
                       {u.firstName} {u.lastName}
+                    </TableCell>
+                    <TableCell>{u.gender ?? '-'}</TableCell>
+                    <TableCell>
+                      {u.dateOfBirth
+                        ? new Date(u.dateOfBirth).toLocaleDateString()
+                        : '-'}
                     </TableCell>
                     <TableCell>{u.userName}</TableCell>
                     <TableCell>{u.email}</TableCell>
@@ -172,7 +209,7 @@ export const ClinicUsersPage = () => {
                 ))}
                 {users.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={7}>
+                    <TableCell colSpan={9}>
                       <Typography color="text.secondary">
                         No users found. Click &quot;New User&quot; to add staff.
                       </Typography>
@@ -184,7 +221,8 @@ export const ClinicUsersPage = () => {
           )}
         </Box>
       </Paper>
-
+     </Box>
+      {/* Create user dialog */}
       <Dialog
         open={openDialog}
         onClose={() => setOpenDialog(false)}
@@ -207,7 +245,7 @@ export const ClinicUsersPage = () => {
                 <TextField
                   label="Last Name"
                   name="lastName"
-                  value={form.lastName ?? ''}
+                  value={form.lastName}
                   onChange={handleChange}
                   fullWidth
                 />
@@ -244,9 +282,36 @@ export const ClinicUsersPage = () => {
 
               <Stack direction="row" spacing={2}>
                 <TextField
+                  label="Gender"
+                  name="gender"
+                  value={form.gender}
+                  onChange={handleChange}
+                  select
+                  fullWidth
+                >
+                  <MenuItem value="">Not specified</MenuItem>
+                  {GENDER_OPTIONS.map((g) => (
+                    <MenuItem key={g} value={g}>
+                      {g}
+                    </MenuItem>
+                  ))}
+                </TextField>
+                <TextField
+                  label="Date of Birth"
+                  name="dateOfBirth"
+                  type="date"
+                  value={form.dateOfBirth}
+                  onChange={handleChange}
+                  InputLabelProps={{ shrink: true }}
+                  fullWidth
+                />
+              </Stack>
+
+              <Stack direction="row" spacing={2}>
+                <TextField
                   label="Phone"
                   name="phoneNumber"
-                  value={form.phoneNumber ?? ''}
+                  value={form.phoneNumber}
                   onChange={handleChange}
                   fullWidth
                 />

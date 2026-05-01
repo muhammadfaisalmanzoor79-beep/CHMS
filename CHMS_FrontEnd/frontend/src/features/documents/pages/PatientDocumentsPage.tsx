@@ -18,6 +18,7 @@ import GetAppIcon from '@mui/icons-material/GetApp';
 import DeleteIcon from '@mui/icons-material/Delete';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { useSnackbar } from 'notistack';
+import { useState } from 'react';
 import type { DocumentModel } from '../api/documentsApi';
 import {
   getDocumentsByPatient,

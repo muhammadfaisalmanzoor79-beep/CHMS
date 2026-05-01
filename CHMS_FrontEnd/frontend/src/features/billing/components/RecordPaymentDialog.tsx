@@ -12,7 +12,7 @@ import {
   Button,
   Typography,
 } from '@mui/material';
-import { useMutation } from '@tanstack/react-query';
+import { useQueryClient, useMutation } from '@tanstack/react-query';
 import type { CreatePaymentRequest } from '../api/billingApi';
 import { createPayment } from '../api/billingApi';
 
@@ -47,8 +47,10 @@ export const RecordPaymentDialog = ({
     notes: '',
   });
 
+  const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
   const { enqueueSnackbar } = useSnackbar();
+
   const mutation = useMutation({
     mutationFn: async () => {
       const payload: CreatePaymentRequest = {
@@ -58,24 +60,17 @@ export const RecordPaymentDialog = ({
         paymentMethod: form.paymentMethod,
         referenceNumber: form.referenceNumber || undefined,
         notes: form.notes || undefined,
-        onSuccess: () => {
-  enqueueSnackbar('Payment recorded', { variant: 'success' });
-  onPaymentRecorded();
-  onClose();
-  // reset form...
-},
-onError: (err: any) => {
-  const msg = err?.response?.data?.message || 'Failed to record payment';
-  enqueueSnackbar(msg, { variant: 'error' });
-}
       };
+
       await createPayment(invoiceId, payload);
-      
     },
+
     onSuccess: () => {
-      setError(null);
+      enqueueSnackbar('Payment recorded', { variant: 'success' });
+      queryClient.invalidateQueries({ queryKey: ['payments'] });
       onPaymentRecorded();
       onClose();
+
       setForm({
         paymentDate: new Date().toISOString().slice(0, 10),
         amount: '',
@@ -83,11 +78,15 @@ onError: (err: any) => {
         referenceNumber: '',
         notes: '',
       });
+
+      setError(null);
     },
+
     onError: (err: any) => {
       const msg =
         err?.response?.data?.message ||
         'Failed to record payment. Please try again.';
+      enqueueSnackbar(msg, { variant: 'error' });
       setError(msg);
     },
   });

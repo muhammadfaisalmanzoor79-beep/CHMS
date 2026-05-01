@@ -1,3 +1,4 @@
+// src/features/patients/pages/PatientsPage.tsx
 import { useState } from 'react';
 import DescriptionIcon from '@mui/icons-material/Description';
 import { useNavigate } from 'react-router-dom';
@@ -17,28 +18,36 @@ import {
   DialogActions,
   TextField,
   Stack,
-  IconButton
+  IconButton,
+  TableContainer,
 } from '@mui/material';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import type{
-  Patient,
-  CreatePatientRequest
-} from '../api/patientsApi';
-import{
-  getPatients,
-  createPatient
-} from '../api/patientsApi';
+import type { Patient, CreatePatientRequest } from '../api/patientsApi';
+import { getPatients, createPatient } from '../api/patientsApi';
 import { PageContainer } from '../../../components/common/PageContainer';
 import { useAuth } from '../../auth/AuthContext';
 import { ROLES } from '../../../constants/roles';
+import { LoadingState } from '../../../components/common/LoadingState';
+import { ErrorState } from '../../../components/common/ErrorState';
+import { useSnackbar } from 'notistack';
+import { useApiErrorHandler } from '../../../hooks/useApiErrorHandler';
 
 export const PatientsPage = () => {
   const { hasRole } = useAuth();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { enqueueSnackbar } = useSnackbar();
+  const handleApiError = useApiErrorHandler();
+
   const canEdit = hasRole(ROLES.ClinicAdmin) || hasRole(ROLES.Receptionist);
 
-  const { data, isLoading } = useQuery<Patient[]>({
+  const {
+    data,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useQuery<Patient[]>({
     queryKey: ['patients'],
     queryFn: getPatients,
   });
@@ -54,14 +63,14 @@ export const PatientsPage = () => {
     city: '',
     country: '',
   });
-  const [error, setError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const createMutation = useMutation({
     mutationFn: createPatient,
     onSuccess: () => {
+      enqueueSnackbar('Patient created', { variant: 'success' });
       queryClient.invalidateQueries({ queryKey: ['patients'] });
       setOpenDialog(false);
-      setError(null);
       setForm({
         mrn: '',
         firstName: '',
@@ -72,11 +81,9 @@ export const PatientsPage = () => {
         city: '',
         country: '',
       });
+      setFormError(null);
     },
-    onError: (err: any) => {
-      const msg = err?.response?.data?.message || 'Failed to create patient';
-      setError(msg);
-    },
+    onError: (err) => handleApiError(err, 'Failed to create patient'),
   });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -85,10 +92,10 @@ export const PatientsPage = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
+    setFormError(null);
 
     if (!form.mrn.trim() || !form.firstName.trim()) {
-      setError('MRN and First name are required.');
+      setFormError('MRN and First name are required.');
       return;
     }
 
@@ -96,6 +103,7 @@ export const PatientsPage = () => {
   };
 
   const patients = data ?? [];
+  const totalPatients = patients.length;
 
   return (
     <PageContainer
@@ -113,65 +121,115 @@ export const PatientsPage = () => {
         )
       }
     >
-      <Paper elevation={0}>
-        <Box p={2}>
-          {isLoading ? (
-            <Typography>Loading...</Typography>
-          ) : (
-            <Table size="small">
-              <TableHead>
-                  <TableRow>
-                    <TableCell>MRN</TableCell>
-                    <TableCell>Name</TableCell>
-                    <TableCell>Gender</TableCell>
-                    <TableCell>Phone</TableCell>
-                    <TableCell>Email</TableCell>
-                    <TableCell>City</TableCell>
-                    <TableCell>Created</TableCell>
-                    <TableCell align="right">Actions</TableCell>
-                  </TableRow>
-                </TableHead>
-              <TableBody>
-                {patients.map((p) => (
-                  <TableRow key={p.patientId} hover>
-                    <TableCell>{p.mrn}</TableCell>
-                    <TableCell>
-                      {p.firstName} {p.lastName}
-                    </TableCell>
-                    <TableCell>{p.gender}</TableCell>
-                    <TableCell>{p.phoneNumber}</TableCell>
-                    <TableCell>{p.email}</TableCell>
-                    <TableCell>{p.city}</TableCell>
-                    <TableCell>
-                      {new Date(p.createdDate).toLocaleDateString()}
-                    </TableCell>
-                    <TableCell align="right">
-                      <IconButton
-                        size="small"
-                        onClick={() =>
-                          navigate(`/patients/${p.patientId}/documents`)
-                        }
-                      >
-                        <DescriptionIcon fontSize="small" />
-                      </IconButton>
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {patients.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={7}>
-                      <Typography color="text.secondary">
-                        No patients found.
-                      </Typography>
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          )}
-        </Box>
-      </Paper>
+      {/* Centered content with fixed max width to avoid overflowing */}
+      <Box maxWidth={1100} mx="auto">
+        {/* Small stats bar */}
+        <Paper
+          elevation={0}
+          sx={{
+            p: 2,
+            mb: 2,
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            borderRadius: 3,
+            border: '1px solid',
+            borderColor: 'divider',
+            backgroundColor: '#ffffff',
+          }}
+        >
+          <Box>
+            <Typography variant="subtitle2" color="text.secondary">
+              Total Patients
+            </Typography>
+            <Typography variant="h5" fontWeight={700}>
+              {totalPatients}
+            </Typography>
+          </Box>
+        </Paper>
 
+        {/* Table card */}
+        <Paper
+          elevation={0}
+          sx={{
+            borderRadius: 3,
+            border: '1px solid',
+            borderColor: 'divider',
+            backgroundColor: '#ffffff',
+            overflow: 'hidden',
+          }}
+        >
+          <Box p={2}>
+            {isLoading ? (
+              <LoadingState message="Loading patients..." />
+            ) : isError ? (
+              <ErrorState
+                message={
+                  error instanceof Error
+                    ? error.message
+                    : 'Failed to load patients.'
+                }
+                onRetry={refetch}
+              />
+            ) : (
+              <TableContainer sx={{ maxHeight: '60vh' }}>
+                <Table size="small" stickyHeader>
+                  <TableHead>
+                    <TableRow>
+                      <TableCell>MRN</TableCell>
+                      <TableCell>Name</TableCell>
+                      <TableCell>Gender</TableCell>
+                      <TableCell>Phone</TableCell>
+                      <TableCell>Email</TableCell>
+                      <TableCell>City</TableCell>
+                      <TableCell>Created</TableCell>
+                      <TableCell align="right">Actions</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {patients.map((p) => (
+                      <TableRow key={p.patientId} hover>
+                        <TableCell>{p.mrn}</TableCell>
+                        <TableCell>
+                          {p.firstName} {p.lastName}
+                        </TableCell>
+                        <TableCell>{p.gender}</TableCell>
+                        <TableCell>{p.phoneNumber}</TableCell>
+                        <TableCell>{p.email}</TableCell>
+                        <TableCell>{p.city}</TableCell>
+                        <TableCell>
+                          {new Date(p.createdDate).toLocaleDateString()}
+                        </TableCell>
+                        <TableCell align="right">
+                          <IconButton
+                            size="small"
+                            onClick={() =>
+                              navigate(`/patients/${p.patientId}/documents`)
+                            }
+                          >
+                            <DescriptionIcon fontSize="small" />
+                          </IconButton>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                    {patients.length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={8}>
+                          <Typography color="text.secondary">
+                            No patients found.
+                          </Typography>
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            )}
+          </Box>
+        </Paper>
+      </Box>
+
+      {/* Create patient dialog */}
       {canEdit && (
         <Dialog
           open={openDialog}
@@ -248,9 +306,9 @@ export const PatientsPage = () => {
                     fullWidth
                   />
                 </Stack>
-                {error && (
+                {formError && (
                   <Typography color="error" variant="body2">
-                    {error}
+                    {formError}
                   </Typography>
                 )}
               </Stack>

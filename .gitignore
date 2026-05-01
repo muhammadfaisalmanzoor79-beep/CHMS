@@ -1,12 +1,50 @@
-# Visual Studio temporary files
-.vs/
+# ==========================================
+# 1. ASP.NET Core Backend (CHMS API)
+# ==========================================
 [Bb]in/
 [Oo]bj/
+.vs/
+.vscode/
 *.user
 *.suo
+*.userosscache
+*.sln.docstates
 
-# Frontend temporary files
+# Secrets - These MUST be hidden
+appsettings.json
+appsettings.Development.json
+appsettings.Production.json
+secrets.json
+
+# ==========================================
+# 2. React Frontend (Vite / Node)
+# ==========================================
 node_modules/
 dist/
+dist-ssr/
+*.local
+
+# Environment Variables - Extremely Sensitive
 .env
-.log
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.log
+
+# ==========================================
+# 3. Infrastructure & OS (Docker / AWS / Mac / Win)
+# ==========================================
+.dockerignore
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# AWS & Cloud
+.aws/
+.terraform/

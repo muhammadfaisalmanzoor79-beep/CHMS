@@ -27,15 +27,14 @@ var jwtSettings = builder.Configuration.GetSection("Jwt").Get<JwtSettings>()!;
 var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.SecretKey));
 
 //Cors
-var corsPolicyName = "FrontendCors";
+var corsPolicyName = "AllowAll";
 
 builder.Services.AddCors(options =>
 {
     options.AddPolicy(name: corsPolicyName, policy =>
     {
         policy
-            .WithOrigins("http://localhost:5173",
-                "http://localhost:5174") // Vite dev server origin
+            .AllowAnyOrigin() // Vite dev server origin
             .AllowAnyHeader()
             .AllowAnyMethod();
         // .AllowCredentials(); // only if you ever use cookies; not needed for Bearer token

@@ -1,10 +1,9 @@
+// src/components/layout/MainLayout.tsx
 import { useState } from 'react';
-import { Box, Toolbar } from '@mui/material';
+import { Box } from '@mui/material';
 import { Outlet } from 'react-router-dom';
 import { TopBar } from './TopBar';
 import { Sidebar } from './Sidebar';
-
-const drawerWidth = 240;
 
 export const MainLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -14,7 +13,15 @@ export const MainLayout = () => {
   };
 
   return (
-    <Box sx={{ display: 'flex' }}>
+    <Box
+      sx={{
+        display: 'flex',
+        minHeight: '100vh',
+        width: '100%',
+        bgcolor: (theme) => theme.palette.background.default,
+        overflowX: 'hidden', // prevent horizontal scroll at root level
+      }}
+    >
       <TopBar onMenuClick={handleMenuClick} />
       <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
@@ -23,13 +30,13 @@ export const MainLayout = () => {
         sx={{
           flexGrow: 1,
           p: 3,
-          mt: 8,
-          ml: { xs: 0, md: `${drawerWidth}px` },
-          minHeight: '100vh',
-          backgroundColor: (theme) => theme.palette.background.default,
+          // top bar is fixed, so add top padding instead of margin
+          pt: 10, // ~80px, adjust if your AppBar height is different
+          // IMPORTANT: no margin-left here; Drawer handles its own width
+          width: '100%',
+          maxWidth: '100vw',
         }}
       >
-        <Toolbar sx={{ display: { xs: 'block', md: 'none' } }} />
         <Outlet />
       </Box>
     </Box>

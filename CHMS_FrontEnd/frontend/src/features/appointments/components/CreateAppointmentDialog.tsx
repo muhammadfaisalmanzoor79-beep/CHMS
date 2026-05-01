@@ -19,6 +19,8 @@ import { getClinicUsers } from '../../clinicUsers/api/clinicUsersApi';
 import type { CreateAppointmentRequest, Appointment } from '../api/appointmentsApi';
 import { createAppointment } from '../api/appointmentsApi';
 import { ROLES } from '../../../constants/roles';
+import { useSnackbar } from 'notistack';
+import { useApiErrorHandler } from '../../../hooks/useApiErrorHandler'; // adjust path
 
 interface CreateAppointmentDialogProps {
   open: boolean;
@@ -32,7 +34,8 @@ export const CreateAppointmentDialog = ({
   date,
 }: CreateAppointmentDialogProps) => {
   const queryClient = useQueryClient();
-
+  const { enqueueSnackbar } = useSnackbar();
+  const handleApiError = useApiErrorHandler();
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState<{
     patientId: string;
@@ -81,6 +84,7 @@ export const CreateAppointmentDialog = ({
       return createAppointment(payload);
     },
     onSuccess: () => {
+      enqueueSnackbar('Appointment created', { variant: 'success' });
       queryClient.invalidateQueries({ queryKey: ['appointments'] });
       setError(null);
       setForm({
@@ -92,18 +96,12 @@ export const CreateAppointmentDialog = ({
       });
       onClose();
     },
-    onError: (err: any) => {
-      const msg =
-        err?.response?.data?.message ||
-        'Failed to create appointment. Please try again.';
-      setError(msg);
-    },
+   onError: (err) => handleApiError(err, 'Failed to create appointment'),
   });
-
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
-
+ 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);

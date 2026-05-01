@@ -1,3 +1,4 @@
+// src/components/layout/Sidebar.tsx
 import {
   Drawer,
   List,
@@ -5,6 +6,7 @@ import {
   ListItemIcon,
   ListItemText,
   Toolbar,
+  Typography,
 } from '@mui/material';
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import BusinessIcon from '@mui/icons-material/Business';
@@ -28,24 +30,59 @@ interface NavItem {
   label: string;
   icon: React.ReactNode;
   path: string;
-  roles?: string[]; // if omitted, visible to all authenticated
+  roles?: string[];
 }
 
 const baseNavItems: NavItem[] = [
   { label: 'Dashboard', icon: <DashboardIcon />, path: '/' },
-  { label: 'Patients', icon: <PersonIcon />, path: '/patients', roles: [ROLES.ClinicAdmin, ROLES.Receptionist, ROLES.Doctor] },
-  { label: 'Appointments', icon: <EventIcon />, path: '/appointments', roles: [ROLES.ClinicAdmin, ROLES.Receptionist, ROLES.Doctor] },
-  { label: 'Visits', icon: <LocalHospitalIcon />, path: '/visits', roles: [ROLES.Doctor, ROLES.ClinicAdmin] },
-  { label: 'Billing', icon: <ReceiptLongIcon />, path: '/billing', roles: [ROLES.ClinicAdmin, ROLES.Billing] },
+  {
+    label: 'Patients',
+    icon: <PersonIcon />,
+    path: '/patients',
+    roles: [ROLES.ClinicAdmin, ROLES.Receptionist, ROLES.Doctor],
+  },
+  {
+    label: 'Appointments',
+    icon: <EventIcon />,
+    path: '/appointments',
+    roles: [ROLES.ClinicAdmin, ROLES.Receptionist, ROLES.Doctor],
+  },
+  {
+    label: 'Visits',
+    icon: <LocalHospitalIcon />,
+    path: '/appointments', // or a real visits list route if you add one
+    roles: [ROLES.Doctor, ROLES.ClinicAdmin],
+  },
+  {
+    label: 'Billing',
+    icon: <ReceiptLongIcon />,
+    path: '/billing',
+    roles: [ROLES.ClinicAdmin, ROLES.Billing],
+  },
 ];
 
 const superAdminExtra: NavItem[] = [
-  { label: 'Clinics', icon: <BusinessIcon />, path: '/super-admin/clinics', roles: [ROLES.SuperAdmin] },
+  {
+    label: 'Clinics',
+    icon: <BusinessIcon />,
+    path: '/super-admin/clinics',
+    roles: [ROLES.SuperAdmin],
+  },
 ];
 
 const clinicAdminExtra: NavItem[] = [
-  { label: 'Clinic Users', icon: <PeopleIcon />, path: '/clinic-admin/users', roles: [ROLES.ClinicAdmin] },
-  { label: 'Clinic Services', icon: <BusinessIcon />, path: '/clinic-admin/services', roles: [ROLES.ClinicAdmin] },
+  {
+    label: 'Clinic Users',
+    icon: <PeopleIcon />,
+    path: '/clinic-admin/users',
+    roles: [ROLES.ClinicAdmin],
+  },
+  {
+    label: 'Clinic Services',
+    icon: <BusinessIcon />,
+    path: '/clinic-admin/services',
+    roles: [ROLES.ClinicAdmin],
+  },
 ];
 
 export const Sidebar = ({ open, onClose }: SidebarProps) => {
@@ -75,26 +112,47 @@ export const Sidebar = ({ open, onClose }: SidebarProps) => {
       sx={{
         width: drawerWidth,
         flexShrink: 0,
-        [`& .MuiDrawer-paper`]: {
+        display: { xs: 'none', md: 'block' },
+        '& .MuiDrawer-paper': {
           width: drawerWidth,
           boxSizing: 'border-box',
+          borderRight: '1px solid #e5e7eb',
+          backgroundColor: '#F9FAFB',
         },
-        display: { xs: 'none', md: 'block' },
       }}
       open={open}
     >
-      <Toolbar />
-      <List>
-        {visibleItems.map((item) => (
-          <ListItemButton
-            key={item.path}
-            selected={location.pathname === item.path}
-            onClick={() => handleNavigate(item.path)}
-          >
-            <ListItemIcon>{item.icon}</ListItemIcon>
-            <ListItemText primary={item.label} />
-          </ListItemButton>
-        ))}
+      <Toolbar sx={{ px: 2 }}>
+        <Typography variant="h6" fontWeight={700} color="primary">
+          CHMS
+        </Typography>
+      </Toolbar>
+      <List sx={{ pt: 0 }}>
+        {visibleItems.map((item) => {
+          const selected = location.pathname === item.path;
+          return (
+            <ListItemButton
+              key={item.path}
+              selected={selected}
+              onClick={() => handleNavigate(item.path)}
+              sx={{
+                mx: 1,
+                borderRadius: 2,
+                mb: 0.5,
+                '&.Mui-selected': {
+                  backgroundColor: 'rgba(59,130,246,0.12)',
+                  '& .MuiListItemIcon-root, & .MuiListItemText-primary': {
+                    color: 'primary.main',
+                    fontWeight: 600,
+                  },
+                },
+              }}
+            >
+              <ListItemIcon sx={{ minWidth: 36 }}>{item.icon}</ListItemIcon>
+              <ListItemText primary={item.label} />
+            </ListItemButton>
+          );
+        })}
       </List>
     </Drawer>
   );
